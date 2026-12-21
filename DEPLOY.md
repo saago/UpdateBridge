@@ -5,7 +5,7 @@
 Needs Python 3.11 or newer from python.org.
 
 ```
-cd driver-sync-tool
+cd <source-folder>
 build\build_windows.bat
 ```
 
@@ -16,7 +16,7 @@ No Python is needed on the machines that run the exe.
 
 0. First check the vendor sites are reachable from that PC. In PowerShell, from the unzipped setup folder:
    `powershell -ExecutionPolicy Bypass -File .\check_vendor_access.ps1`
-   It prints PASS or FAIL for each Dell and HP host and saves `vendor-access-result.txt`. If a proxy is needed and
+   It prints PASS or FAIL for each Dell, HP, ASUS and Lenovo host and saves `vendor-access-result.txt`. If a proxy is needed and
    isn't picked up from Windows settings, add `-Proxy http://proxy:8080`. Fix any FAIL with whoever runs the proxy or
    firewall before going on.
 1. Unzip `UpdateBridge-<version>-win64.zip` on the machine that has internet access and can write to the transfer share.
@@ -24,6 +24,8 @@ No Python is needed on the machines that run the exe.
    - `downloads.dell.com` (Dell catalogs and packages)
    - `hpia.hpcloud.hp.com` (HP model list and reference files)
    - `ftp.hp.com` (HP SoftPaqs and release notes)
+   - `www.asus.com` and `dlcdnets.asus.com` (ASUS support APIs and packages)
+   - `pcsupport.lenovo.com` and `download.lenovo.com` (Lenovo model lists and packages)
    - `www.catalog.update.microsoft.com` and `*.download.windowsupdate.com` (manual Microsoft KB search and downloads)
 3. Run `UpdateBridge.exe`, add models (the **Add…** window asks what to download for them: BIOS / firmware / drivers /
    software and Windows 11 / 10, or server package formats; **Change downloads…** edits that per model later),
@@ -36,14 +38,14 @@ No Python is needed on the machines that run the exe.
    `C:\ProgramData\DriverSync\staging`. Each batch is then built there and copied in with the package files first
    and `manifest.json` last; the closed side ignores a batch until its manifest arrives, and waits up to 24 hours
    (`wait_for_files_hours` in `offline.json`) for any file that arrives after it. Then press **Check for updates now**.
-   The first run downloads the Dell catalogs (large) and every current package for your models, so it takes a while.
+   The first run downloads vendor catalogs and every current package for your models, so it takes a while.
 4. **When it runs:** Settings → **Check and download on** picks the days and hours (Friday and Saturday, all day, by
    default) and **Inside that time, every** how often it checks (6 h by default; 0 means once a day). It never runs
    outside those days, except when you press **Check for updates now**.
 5. To run without anyone logged in: **Sync → Run on a schedule even when closed…** creates a Windows task for your
    account that follows the same days and hours. Press it again after changing the schedule. For a service account
    instead, create the task yourself:
-   `schtasks /Create /TN "UpdateBridge online sync" /SC WEEKLY /D FRI,SAT /ST 00:00 /RI 360 /DU 0024:00 /RU <account> /TR "\"C:\Tools\UpdateBridge\UpdateBridge.exe\" sync --config C:\ProgramData\DriverSync\online.json"`
+   `schtasks /Create /TN "DriverSync online sync" /SC WEEKLY /D FRI,SAT /ST 00:00 /RI 360 /DU 0024:00 /RU <account> /TR "\"C:\Tools\UpdateBridge\UpdateBridge.exe\" sync --config C:\ProgramData\DriverSync\online.json"`
    (the account needs write access to the transfer share).
 
 Settings live in `C:\ProgramData\DriverSync\online.json`, the download cache and history in
@@ -85,7 +87,7 @@ By hand instead:
 ## 4. Optional: tamper check across the gap
 
 Type the same **Shared batch key** on both sides. Every batch then carries an HMAC of its manifest, and the closed
-side refuses batches without a matching one. The SHA-256 checks and Dell/HP signature checks apply either way.
+side refuses batches without a matching one. The SHA-256 checks and vendor signature checks apply either way.
 
 ## 5. Command line
 

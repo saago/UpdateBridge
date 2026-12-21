@@ -1,12 +1,14 @@
-# 🔄 UpdateBridge 1.4.0
+# 🔄 UpdateBridge 1.4.1
 
 <div align="center">
 
-**Stage Dell, HP, and Microsoft Windows updates for a closed or air-gapped network.**
+**Stage Dell, HP, ASUS, Lenovo, and Microsoft updates for a closed or air-gapped network.**
 
 [![Platform](https://img.shields.io/badge/platform-Windows-0078D4?logo=windows&logoColor=white)](https://www.microsoft.com/windows)
 [![UI](https://img.shields.io/badge/UI-PySide6-41CD52?logo=qt&logoColor=white)](https://wiki.qt.io/Qt_for_Python)
-[![Version](https://img.shields.io/badge/version-1.4.0-blue)](./DEPLOY.md)
+[![Version](https://img.shields.io/badge/version-1.4.1-blue)](./DEPLOY.md)
+
+[![Ko-fi](https://img.shields.io/badge/☕_Buy_Me_a_Coffee-F16061?style=for-the-badge&logo=ko-fi&logoColor=white)](https://ko-fi.com/netanelelhadad)
 
 </div>
 
@@ -18,6 +20,7 @@ UpdateBridge bridges the gap between vendor update catalogs and machines that ca
 
 - 🖥️ Downloads Dell BIOS, firmware, and drivers
 - 🖨️ Downloads HP BIOS, firmware, and SoftPaq packages
+- 💻 Downloads ASUS and Lenovo PC drivers, firmware, and BIOS packages
 - 🪟 Downloads selected Microsoft Windows cumulative and servicing stack updates
 - 📦 Organizes packages by device, component, and operating system
 - 🔐 Verifies checksums and optional HMAC signatures in transfer manifests
@@ -53,9 +56,15 @@ Internet-side PC                     Transfer share                     Closed n
 
 ## 📥 Quick start
 
+> [!WARNING]
+> A locally built executable was detected as `Trojan:Win32/Wacatac.B!ml` by Microsoft Defender and could not be run.
+> Have your security team investigate and approve the executable before distributing it. Packaging it in a ZIP
+> does not resolve the detection. The existing executable in the outer folder predates ASUS and Lenovo support.
+
 ### 1. Extract the package
 
-Extract the complete ZIP archive, keeping `UpdateBridge.exe` together with its `_internal` directory.
+After security approval, extract the complete ZIP archive, keeping `UpdateBridge.exe` together with its `_internal`
+directory. The regular build ZIP contains the `UpdateBridge` application folder; run the executable inside it.
 
 ```text
 UpdateBridge\
@@ -65,7 +74,7 @@ UpdateBridge\
 
 ### 2. Prepare the internet-side PC
 
-From the unzipped setup folder, run:
+From the `Original_Code` source folder, run:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\check_vendor_access.ps1
@@ -77,14 +86,16 @@ Allow access to the required hosts through the firewall or web proxy:
 |---|---|
 | Dell | `downloads.dell.com` |
 | HP | `hpia.hpcloud.hp.com`, `ftp.hp.com` |
+| ASUS | `www.asus.com`, `dlcdnets.asus.com` |
+| Lenovo | `pcsupport.lenovo.com`, `download.lenovo.com` |
 | Microsoft | `www.catalog.update.microsoft.com`, `*.download.windowsupdate.com` |
 
 Add `-Proxy http://proxy:8080` to the vendor-access check if Windows proxy settings are not picked up automatically.
 
 ### 3. Run online mode
 
-1. Start `Online.cmd`.
-2. Open **Models** and select Dell or HP hardware.
+1. Run `UpdateBridge\UpdateBridge.exe online` (or use `Online.cmd` if your package includes it).
+2. Open **Models** and select Dell, HP, ASUS, or Lenovo hardware.
 3. Choose the package types and Windows versions to download.
 4. Set the **Transfer path** under **Settings**.
 5. Use **Check for updates now** for an immediate run.
@@ -98,7 +109,7 @@ Transfer complete batch folders, including `manifest.json` and any `manifest.jso
 
 On the closed-network PC:
 
-1. Start `Offline.cmd`.
+1. Run `UpdateBridge\UpdateBridge.exe offline` (or use `Offline.cmd` if your package includes it).
 2. Set **Inbox** and **Repository** under **Settings**.
 3. Open **Incoming batches** and select **Import now**.
 4. Browse the result through **Latest** or `inventory.html`.
@@ -112,9 +123,11 @@ On the closed-network PC:
 | Dell | Latitude, OptiPlex, Precision, Pro, Pro Max, and more | Dell Command Update catalogs |
 | Dell | PowerEdge servers | Enterprise OpenManage catalog |
 | HP | EliteBook, ZBook, ProBook, ProDesk, and more | HP Image Assistant catalogs |
+| ASUS | Laptops and desktops | ASUS official support APIs |
+| Lenovo | Laptops, desktops, and all-in-ones | Lenovo official support APIs |
 | Microsoft | Windows 10, Windows 11, and Windows Server | Microsoft Update Catalog |
 
-The model picker is populated from Dell and HP catalogs. New models do not need to be added to a hard-coded list. A model not listed by a catalog can also be entered manually.
+The model picker is populated from vendor model lists. ASUS and Lenovo models can also be added manually by entering an ASUS model code or Lenovo support URL.
 
 ---
 
@@ -151,6 +164,18 @@ Microsoft\
 Folder mapping is controlled by `folder-rules.json`. It is created under `C:\ProgramData\DriverSync\` on first use and included in each batch for consistent sorting on the closed side. The `DriverSync` data-folder name is retained for compatibility with existing installations.
 
 The transfer share continues to use a `DriverSync` subfolder so existing online/offline installations and inbox routing keep working after the product rename.
+
+### Freeing local download space
+
+On the internet side, open **Sync → Clean sent downloads…**. After confirmation, UpdateBridge removes tracked local
+copies of drivers and Windows updates already written to the transfer path and reports the space freed. Sending does
+not mean the closed side has imported them. Pending packages, settings, history and transfer batches are not removed;
+catalogs and incomplete or untracked downloads are also kept. The normal cache retains the newest configured number
+of sent versions per component until you use this button.
+
+After cleanup, resending a driver downloads it again; to resend a Windows update, search for its KB and download it
+again. The cache defaults to `C:\ProgramData\DriverSync\online-cache` and can be moved under **Settings → Download
+cache**. Do not run older copies of UpdateBridge or DriverSync while cleaning the cache.
 
 ---
 
@@ -207,7 +232,7 @@ UpdateBridge applies several independent protections:
 |---|---|
 | SHA-256 | Verifies package files and batch contents |
 | Catalog digest | Verifies Microsoft package download digests when supplied |
-| Dell/HP Authenticode | Checks vendor package signatures where supported |
+| Vendor Authenticode | Checks supported Dell, HP, ASUS, and Lenovo package signatures |
 | Shared batch key | Creates an HMAC manifest for transfer authentication |
 
 Set the same **Shared batch key** on both sides to authenticate batches. The key must be kept secret and distributed securely outside UpdateBridge.
@@ -253,7 +278,7 @@ When **Clean up automatically after each import** is enabled, the newest compone
 UpdateBridge.exe sync [--no-export] [--config file]  One sync run
 UpdateBridge.exe import [--config file]               One import run
 UpdateBridge.exe cleanup [--apply] [--config file]    Preview or apply cleanup
-UpdateBridge.exe refresh-models                      Refresh Dell and HP model lists
+UpdateBridge.exe refresh-models                      Refresh vendor model lists
 UpdateBridge.exe offline                             Open closed-network mode
 ```
 
@@ -264,6 +289,8 @@ Exit code `1` indicates that an operation failed or a batch was rejected. Detail
 ## 🧪 Development
 
 ### Run tests
+
+Run from the `Original_Code` source folder:
 
 ```powershell
 python -m pip install -r requirements.txt
@@ -278,20 +305,28 @@ Requirements:
 - Windows
 - Required build dependencies from `requirements.txt`
 
-```bat
+From a Command Prompt in `Original_Code`, run:
+
+```cmd
 build\build_windows.bat
 ```
 
-The build runs tests and creates `dist\UpdateBridge\UpdateBridge.exe` plus `dist\UpdateBridge-<version>-win64.zip`.
+The script installs build dependencies, runs the tests, and creates:
+
+- `Original_Code\dist\UpdateBridge-<version>-win64.zip` — application folder for manual use on either side.
+- `Original_Code\dist\UpdateBridge-Closed-<version>.zip` — application and installer for the closed network.
+
+The regular ZIP does not include `Online.cmd`, `Offline.cmd`, documentation, or `check_vendor_access.ps1`.
+Use the executable with `online` or `offline` as shown above. The closed-network ZIP includes `Install.cmd`.
+Review the Defender detection noted above before distributing either archive.
 
 ---
 
 ## 🗺️ Code layout
 
 ```text
-updatebridge/
-├── vendors/dell.py       Dell catalog reader
-├── vendors/hp.py         HP catalog reader
+Original_Code\driversync\
+├── vendors/              Dell, HP, ASUS, Lenovo, and Microsoft catalog readers
 ├── online.py             Model matching and package downloads
 ├── fetch.py              HTTP resume and integrity checks
 ├── signature.py          Windows Authenticode checks
@@ -305,9 +340,9 @@ updatebridge/
 ├── schedule.py           Schedule and Windows task helpers
 └── cli.py                Command-line operations
 
-tests/                    Automated tests
-build/build_windows.bat   Windows build script
-check_vendor_access.ps1   Vendor connectivity check
+Original_Code\tests\                    Automated tests
+Original_Code\build\build_windows.bat   Windows build script
+Original_Code\check_vendor_access.ps1   Vendor connectivity check
 ```
 
 ---

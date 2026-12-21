@@ -1,4 +1,5 @@
-UpdateBridge 1.4.0
+UpdateBridge source version 1.4.1
+The existing packaged executable is still version 1.4.0.
 
 Extract the entire ZIP into a folder. Run Online.cmd on the internet side,
 or Offline.cmd on the closed-network side. Do not move UpdateBridge.exe out
