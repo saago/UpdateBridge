@@ -1,156 +1,318 @@
-# DriverSync
+# 🔄 DriverSync 1.4.0
 
-Keeps HP and Dell BIOS, firmware and drivers flowing into a closed network, for the models you choose.
+<div align="center">
 
+**Synchronize Dell, HP, and Microsoft Windows updates into a closed or air-gapped network.**
+
+[![Platform](https://img.shields.io/badge/platform-Windows-0078D4?logo=windows&logoColor=white)](https://www.microsoft.com/windows)
+[![UI](https://img.shields.io/badge/UI-PySide6-41CD52?logo=qt&logoColor=white)](https://wiki.qt.io/Qt_for_Python)
+[![Version](https://img.shields.io/badge/version-1.4.0-blue)](./DEPLOY.md)
+
+</div>
+
+---
+
+## ✨ What DriverSync does
+
+DriverSync bridges the gap between vendor update catalogs and machines that cannot access the internet:
+
+- 🖥️ Downloads Dell BIOS, firmware, and drivers
+- 🖨️ Downloads HP BIOS, firmware, and SoftPaq packages
+- 🪟 Downloads selected Microsoft Windows cumulative and servicing stack updates
+- 📦 Organizes packages by device, component, and operating system
+- 🔐 Verifies checksums and optional HMAC signatures in transfer manifests
+- 🗃️ Imports packages, maintains a `Latest` repository, and tracks versions
+- 📌 Supports pinned versions and controlled cleanup
+
+> [!NOTE]
+> DriverSync does not install downloaded updates or perform Microsoft applicability/licensing checks.
+
+---
+
+## 🧭 Two-sided workflow
+
+```text
+Internet-side PC                     Transfer share                     Closed network
+─────────────────                    ──────────────                     ──────────────
+┌────────────────┐                   ┌───────────────┐                 ┌────────────────┐
+│ DriverSync     │ ── catalogs ──▶  │ HMAC manifest │ ── transfer ─▶ │ DriverSync     │
+│ Online mode    │                  │ Device/OS     │                │ Offline mode   │
+│                │ ── packages ──▶  │ package files │ ── transfer ─▶ │ Import + verify│
+└────────────────┘                   └───────────────┘                 └────────────────┘
+                                                                              │
+                                                                              ▼
+                                                                       Latest repository
 ```
- Internet side                         transfer share                      Closed network
- ─────────────                         ──────────────                      ──────────────
- DriverSync (online)                                                       DriverSync (offline)
-  • you pick models in a list           \\...\outgoing\DriverSync\          • imports each batch
-  • reads Dell's and HP's own   ──▶     Dell Precision 7680\         ──▶    • re-checks every SHA-256
-    update catalogs on a schedule         2026-12-12 18-30-05 ab12\         • keeps versions per model
-  • downloads only what's new              manifest.json (SHA-256s)         • "Latest" folder per model
-  • checks hash + Dell/HP signature        Core\..., Network\...            • pin a version, clean up old
-```
 
-## What it fetches, and from where
-
-| Vendor | Hardware | Official source used |
+| Side | Launch command | Purpose |
 |---|---|---|
-| Dell | Laptops, desktops, workstations (Precision, Latitude, OptiPlex, Pro, Pro Max …) | `downloads.dell.com/catalog/CatalogPC.cab` (the Dell Command Update catalog) |
-| Dell | Servers (PowerEdge R770, R6625, R7625 …) | `downloads.dell.com/catalog/Catalog.cab` (the enterprise catalog OpenManage / Repository Manager use) |
-| HP | Laptops, desktops, workstations (EliteBook, ZBook, ProBook …) | `hpia.hpcloud.hp.com/ref/platformList.cab` and per-model reference files (what HP Image Assistant uses) |
+| 🌐 Internet | `Online.cmd` or `DriverSync.exe online` | Select models, check catalogs, download updates, and build batches |
+| 🔒 Closed network | `Offline.cmd` or `DriverSync.exe offline` | Import, verify, organize, browse, pin, and clean up packages |
 
-Dell and HP are read from their published catalogs. Each package's download URL, version, release date and SHA-256 come from those catalogs.
-The model picker is filled from the same catalogs, so new models show up by themselves: nothing about specific
-models is hard-coded. A model the catalogs don't list yet can still be added by name.
+---
 
-## How downloads are sorted
+## 📥 Quick start
 
-Every model gets a **Core** folder plus one folder per device type:
+### 1. Extract the package
 
-```
-Latest\Dell\PowerEdge R7625\
-    Core\              BIOS, iDRAC / BMC, management engine, TPM, chipset and other general system drivers
-    Network\           wired NICs and FC / converged adapters (their firmware too)
-    Storage\           PERC / RAID, HBA, NVMe / SSD / HDD, backplane
-    Wireless\  Video\  Audio\  Input & camera\  Docks\  Security\  Software & tools\
+Extract the complete ZIP archive, keeping `DriverSync.exe` together with its `_internal` directory.
+
+```text
+DriverSync\
+├── DriverSync.exe
+└── _internal\
 ```
 
-Firmware for an adapter goes with that adapter, so you can skip folders for hardware a machine doesn't have.
-The mapping is one editable file, `folder-rules.json` (in `C:\ProgramData\DriverSync\` on the internet side,
-created with the defaults on first use). Each batch carries a copy, so the closed side sorts the same way without
-editing anything there. Batches go in a folder per device, then the same folders:
-`DriverSync\<Device>\<date time id>\<Folder>\<Name - version>\`. Every device folder is complete on its own:
-a driver several devices use is copied into each of them, so a technician can copy one device folder and go.
+### 2. Prepare the internet-side PC
 
-## Using it
+From the unzipped setup folder, run:
 
-**Before installing:** run `check_vendor_access.ps1` on the internet-side PC (see DEPLOY step 2.0). It tells you
-whether that PC can reach every Dell and HP host the tool downloads from.
-
-**Internet side** (`DriverSync.exe`, or `python -m driversync online`)
-
-1. **Models** tab → **Add…** → pick Dell laptops, Dell servers or HP, search (e.g. `R7625`, `Precision 7680`, `MB16250`),
-   select, choose **what to download for these models** (BIOS / firmware / drivers / software, Windows 11 and/or 10,
-   server package formats), OK. Each model keeps its own choices; **Change downloads…** edits them later for the
-   selected models, or sets them back to following the defaults in Settings.
-2. **Settings** → set the transfer path, the defaults new models start from (what to fetch, Windows versions,
-   server formats), and when it runs: **Check and download on** (Friday and Saturday, all day, by default) and
-   how often inside that time (every 6 h). **Build batches in** defaults to `<transfer path>-staging`: batches
-   are built there and moved into the watched folder in one step when complete. Keep it on the same share
-   (Settings warns if it isn't).
-3. **Sync** → **Check for updates now** runs it straight away, any day. While open it checks only on the days and hours
-   you picked, and shows the next run. **Run on a schedule even when closed…** creates a Windows scheduled task that
-   runs `DriverSync.exe sync` on those same days and hours.
-4. **Packages** shows everything it found, its status and which batch it went in. **Send selected again** re-sends a package.
-   The Sync tab can open the download cache or the transfer folder. If no transfer path is set, files remain in the
-   cache; after setting a transfer path, the next sync sends the pending files.
-
-**Windows updates:** On the **Windows updates** tab, enter a KB number and search Microsoft Update Catalog.
-Review the title, product and architecture, select the exact results, choose the destination OS and press
-**Download selected and send**. All files for each selected Catalog entry are downloaded, checked against the
-Catalog's SHA-256 or SHA-1 digest, and sent in the normal transfer batches. The destination OS is a folder label;
-the tool does **not** check applicability, prerequisites, ESU licensing or installed builds. Review each result
-before downloading. For scheduled checks, tick the required OS releases under **Automatic Windows updates**.
-OS selections save automatically; Settings are saved when a check starts, when the window closes, or with
-**Save settings**. Save errors are displayed and the window will not close until corrected. The usual sync schedule
-and **Check for updates now** find the most recently updated security-classified OS cumulative update and separate
-servicing stack update per selected release. Preview,
-dynamic, .NET and non-x64 results are excluded. No Windows targets are selected by default. The Catalog's
-last-updated date, not the installed build or applicability, determines "latest"; ties fail for manual review.
-Separate SSUs might not exist because they are combined with cumulative updates. The tool cannot reliably
-identify separate ESU packages or check ESU eligibility, licensing, prerequisites or whether a machine needs an
-update. Consult Microsoft guidance and use manual KB search where appropriate. Catalog search depends on the
-website's HTML and can stop working if Microsoft changes it.
-
-The OS selector offers Windows 10 releases 1809 through 22H2, Windows 11 releases 21H2 through 25H2, and
-Windows Server 2016, 2019, 2022 and 2025 (x64). Build numbers identify release families, not the installed
-revision (for example 19045.2006). Microsoft may stop publishing updates for an edition or release; a selection
-does not imply support, eligibility or availability.
-
-Windows transfer batches are separated by OS. For example, with transfer path `D:\WindowsUpdate_and_Drivers`:
-
-```
-D:\WindowsUpdate_and_Drivers\DriverSync\
-  Microsoft Windows 10 22H2 (19045) x64\<batch>\...
-  Microsoft Windows 10 1909 (18363) x64\<batch>\...
-  Microsoft Windows 11 23H2 (22631) x64\<batch>\...
-  Microsoft Windows Server 2019 x64\<batch>\...
-  Microsoft Windows Server 2022 x64\<batch>\...
+```powershell
+powershell -ExecutionPolicy Bypass -File .\check_vendor_access.ps1
 ```
 
-Each OS folder contains its own complete batches, including manifests required for the closed-side import.
-The Windows updates tab displays the path for the selected OS and can open it. After import, browse
-`<repository>\Latest\Microsoft\<OS>\...`. For manual KB downloads the OS folder follows your selection, not an
-automatic applicability check; select the correct Catalog entry and destination.
+Allow access to the required hosts through the firewall or web proxy:
 
-The batch SHA-256 detects changes in transit; configure the shared batch key on both sides to authenticate the
-manifest. Catalog digest checks are not equivalent to an independent Authenticode signature check for `.msu`
-files. Windows updates are not installed or licensed by DriverSync.
+| Vendor | Hosts |
+|---|---|
+| Dell | `downloads.dell.com` |
+| HP | `hpia.hpcloud.hp.com`, `ftp.hp.com` |
+| Microsoft | `www.catalog.update.microsoft.com`, `*.download.windowsupdate.com` |
 
-**Closed network** (`DriverSync.exe offline`)
+Add `-Proxy http://proxy:8080` to the vendor-access check if Windows proxy settings are not picked up automatically.
 
-1. **Settings** → inbox (where batches arrive) and repository folder.
-2. **Incoming batches** → **Import now**, or automatically on the days and hours set in **Import and clean up on**
-   (Friday and Saturday by default, every 60 min inside that window). Anything whose hashes don't match is moved to
-   `inbox\_rejected\` with a `REJECTED.txt` saying why.
-3. **Versions by model** → pick a model to see each component, the version in use, older versions; **pin** a version to
-   hold back an update, **Copy to…** for a USB stick.
-4. Technicians without the tool browse `\\repo\Latest\<Vendor>\<Model>\Core\` (and `Network\`, `Storage\` …) or open `inventory.html`.
-5. **Share & clean up** → **Scan the share** shows everything on the repository share and in any extra folders you list
-   in Settings:
-   - packages DriverSync imported, which are older than the one in use, and any with missing files;
-   - driver files people put there by hand. It works out the component and version from the file name (or the `.cva`
-     next to an HP SoftPaq) and marks a file older when the same folder has a newer copy, or when DriverSync has
-     imported a newer version of that exact package. Files it can't identify are listed and never touched.
+### 3. Run online mode
 
-   Everything that can go is listed, ticked, with its size and the reason. **Remove ticked items…** asks first, moves
-   them to `_Removed\<date>\` on the share (deleted for good after 7 days, set in Settings) and writes each one to
-   `cleanup-log.csv` (when, who, what, where, why). By default the newest version of each component is kept, plus
-   anything pinned or in use. Once you trust it, tick **Clean up automatically after each import** in Settings.
+1. Start `Online.cmd`.
+2. Open **Models** and select Dell or HP hardware.
+3. Choose the package types and Windows versions to download.
+4. Set the **Transfer path** under **Settings**.
+5. Use **Check for updates now** for an immediate run.
 
-## Code layout
+> [!TIP]
+> Use **Build batches in** to stage completed batches before publishing them to the watched transfer folder.
 
+### 4. Transfer and import
+
+Transfer complete batch folders, including `manifest.json` and any `manifest.json.hmac` file.
+
+On the closed-network PC:
+
+1. Start `Offline.cmd`.
+2. Set **Inbox** and **Repository** under **Settings**.
+3. Open **Incoming batches** and select **Import now**.
+4. Browse the result through **Latest** or `inventory.html`.
+
+---
+
+## 🖥️ Supported update sources
+
+| Vendor | Hardware | Catalog source |
+|---|---|---|
+| Dell | Latitude, OptiPlex, Precision, Pro, Pro Max, and more | Dell Command Update catalogs |
+| Dell | PowerEdge servers | Enterprise OpenManage catalog |
+| HP | EliteBook, ZBook, ProBook, ProDesk, and more | HP Image Assistant catalogs |
+| Microsoft | Windows 10, Windows 11, and Windows Server | Microsoft Update Catalog |
+
+The model picker is populated from Dell and HP catalogs. New models do not need to be added to a hard-coded list. A model not listed by a catalog can also be entered manually.
+
+---
+
+## 🗂️ Repository layout
+
+Each device receives an independent, complete set of folders:
+
+```text
+Latest\
+└── Dell\
+    └── Precision 7680\
+        ├── Core\
+        ├── Network\
+        ├── Storage\
+        ├── Wireless\
+        ├── Video\
+        ├── Audio\
+        ├── Input & camera\
+        ├── Docks\
+        ├── Security\
+        └── Software & tools\
 ```
+
+Windows updates are separated by destination operating system:
+
+```text
+Microsoft\
+├── Microsoft Windows 10 22H2 (19045) x64\
+├── Microsoft Windows 11 23H2 (22631) x64\
+├── Microsoft Windows Server 2019 x64\
+└── Microsoft Windows Server 2022 x64\
+```
+
+Folder mapping is controlled by `folder-rules.json`. It is created under `C:\ProgramData\DriverSync\` on first use and included in each batch for consistent sorting on the closed side.
+
+---
+
+## 🪟 Windows updates
+
+### Manual KB search
+
+Use the **Windows updates** tab to enter a KB number and search the Microsoft Update Catalog. Verify the title, product, architecture, build, and prerequisites before downloading.
+
+The destination OS is a folder label only. DriverSync does **not** validate:
+
+- Installed build or applicability
+- Prerequisites
+- ESU licensing or eligibility
+- Whether a machine needs the update
+
+### Automatic checks
+
+Select the required operating system releases under **Automatic Windows updates**. Scheduled syncs search for the newest security-classified cumulative and separate servicing stack updates for the selected releases.
+
+- Windows 10: 1809 through 22H2
+- Windows 11: 21H2 through 25H2
+- Windows Server: 2016, 2019, 2022, and 2025
+- Preview, dynamic, .NET, and non-x64 results are excluded
+- Microsoft may stop publishing updates for an edition or release
+- Separate SSUs may not exist when they are combined with cumulative updates
+
+> [!IMPORTANT]
+> Catalog search depends on Microsoft website HTML and may require updates if Microsoft changes it.
+
+---
+
+## ⏰ Scheduling
+
+### Internet-side sync
+
+Under **Settings**, configure the days and hours in which automatic checks run. Configure the frequency inside that window, or use **0** for once per day.
+
+Use **Run on a schedule even when closed…** to create a Windows scheduled task for the same schedule.
+
+### Closed-network import
+
+Under **Settings**, configure import and cleanup days and hours. Use **Import on a schedule even when closed…** to create the scheduled task.
+
+The Windows task account needs read/write access to the inbox and repository locations it uses.
+
+---
+
+## 🔐 Integrity and security
+
+DriverSync applies several independent protections:
+
+| Check | Purpose |
+|---|---|
+| SHA-256 | Verifies package files and batch contents |
+| Catalog digest | Verifies Microsoft package download digests when supplied |
+| Dell/HP Authenticode | Checks vendor package signatures where supported |
+| Shared batch key | Creates an HMAC manifest for transfer authentication |
+
+Set the same **Shared batch key** on both sides to authenticate batches. The key must be kept secret and distributed securely outside DriverSync.
+
+> [!WARNING]
+> A batch SHA-256 detects unintended changes in transit, but it does not authenticate the sender. Use the shared batch key for HMAC authentication.
+
+---
+
+## 🧹 Sharing and cleanup
+
+The closed-network **Share & clean up** view scans:
+
+- Imported DriverSync packages
+- Older component versions
+- Loose driver files on the repository share
+- Optional extra folders listed in Settings
+
+Files that cannot be identified are never touched. Identified files can be moved to `_Removed\<date>` for review and are deleted after the configured retention period.
+
+When **Clean up automatically after each import** is enabled, the newest component version is retained unless a version is pinned or in use.
+
+> [!CAUTION]
+> Automatic cleanup requires delete rights on the repository share. Review the cleanup preview before enabling it on a production share.
+
+---
+
+## ⚙️ Configuration
+
+| Location | Purpose |
+|---|---|
+| `C:\ProgramData\DriverSync\online.json` | Internet-side settings |
+| `C:\ProgramData\DriverSync\offline.json` | Closed-network settings |
+| `C:\ProgramData\DriverSync\folder-rules.json` | Component folder mapping |
+| `C:\ProgramData\DriverSync\online-cache\` | Download cache and history |
+| `C:\ProgramData\DriverSync\logs\` | Application logs |
+
+---
+
+## 💻 Command line
+
+```text
+DriverSync.exe sync [--no-export] [--config file]  One sync run
+DriverSync.exe import [--config file]               One import run
+DriverSync.exe cleanup [--apply] [--config file]    Preview or apply cleanup
+DriverSync.exe refresh-models                      Refresh Dell and HP model lists
+DriverSync.exe offline                             Open closed-network mode
+```
+
+Exit code `1` indicates that an operation failed or a batch was rejected. Details are written to the log.
+
+---
+
+## 🧪 Development
+
+### Run tests
+
+```powershell
+python -m pip install -r requirements.txt
+python -m pytest -q tests
+```
+
+### Build on Windows
+
+Requirements:
+
+- Python 3.11 or newer
+- Windows
+- Required build dependencies from `requirements.txt`
+
+```bat
+build\build_windows.bat
+```
+
+The build runs tests and creates `dist\DriverSync\DriverSync.exe` plus `dist\DriverSync-<version>-win64.zip`.
+
+---
+
+## 🗺️ Code layout
+
+```text
 driversync/
-  vendors/dell.py, vendors/hp.py   catalog readers (streamed, the Dell catalogs are hundreds of MB)
-  online.py                        model matching, newest-per-component, downloads, export
-  fetch.py                         HTTP with resume, 5 tries, long waits, SHA-256/MD5 checks
-  signature.py                     Authenticode check via PowerShell (Windows)
-  cab.py                           opens .cab catalogs (expand.exe on Windows)
-  transfer.py                      batch folders + manifest (+ optional HMAC)
-  repo.py                          closed-side import, versions, pins, Latest tree, reports
-  groups.py                        Core / Network / Storage … folder rules (folder-rules.json)
-  share.py                         scans the share, identifies loose driver files, clean-up + log
-  state.py                         online-side SQLite (what was seen / downloaded / sent)
-  gui/online.py, gui/offline.py    PySide6 windows
-  schedule.py                      run days + hours window, next run, Windows task trigger
-  cli.py                           sync / import / cleanup / refresh-models for scheduled tasks
-tests/                             41 tests incl. a fake Dell/HP server and tamper tests
-build/build_windows.bat            builds DriverSync.exe with PyInstaller
-docs/screenshots/                  how the windows look
-check_vendor_access.ps1            checks this PC can reach the Dell and HP download hosts
+├── vendors/dell.py       Dell catalog reader
+├── vendors/hp.py         HP catalog reader
+├── online.py             Model matching and package downloads
+├── fetch.py              HTTP resume and integrity checks
+├── signature.py          Windows Authenticode checks
+├── cab.py                CAB catalog extraction
+├── transfer.py           Batch and manifest handling
+├── repo.py               Import, versions, pins, and repository reports
+├── groups.py             Component folder rules
+├── share.py              Repository scan and cleanup
+├── state.py              SQLite state for online mode
+├── gui/                 PySide6 interfaces
+├── schedule.py           Schedule and Windows task helpers
+└── cli.py                Command-line operations
+
+tests/                    Automated tests
+build/build_windows.bat   Windows build script
+check_vendor_access.ps1   Vendor connectivity check
 ```
 
-Run tests: `python -m pip install -r requirements.txt` then `python -m pytest -q tests`.
+---
+
+## 📚 Documentation
+
+- 📦 [Deployment guide](./DEPLOY.md)
+- ⚡ [Quick start text](./README.txt)
+- 🛠️ [Offline launch](./Offline.cmd)
+- 🌐 [Online launch](./Online.cmd)
