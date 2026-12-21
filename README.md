@@ -1,8 +1,8 @@
-# 🔄 DriverSync 1.4.0
+# 🔄 UpdateBridge 1.4.0
 
 <div align="center">
 
-**Synchronize Dell, HP, and Microsoft Windows updates into a closed or air-gapped network.**
+**Stage Dell, HP, and Microsoft Windows updates for a closed or air-gapped network.**
 
 [![Platform](https://img.shields.io/badge/platform-Windows-0078D4?logo=windows&logoColor=white)](https://www.microsoft.com/windows)
 [![UI](https://img.shields.io/badge/UI-PySide6-41CD52?logo=qt&logoColor=white)](https://wiki.qt.io/Qt_for_Python)
@@ -12,9 +12,9 @@
 
 ---
 
-## ✨ What DriverSync does
+## ✨ What UpdateBridge does
 
-DriverSync bridges the gap between vendor update catalogs and machines that cannot access the internet:
+UpdateBridge bridges the gap between vendor update catalogs and machines that cannot access the internet:
 
 - 🖥️ Downloads Dell BIOS, firmware, and drivers
 - 🖨️ Downloads HP BIOS, firmware, and SoftPaq packages
@@ -25,7 +25,7 @@ DriverSync bridges the gap between vendor update catalogs and machines that cann
 - 📌 Supports pinned versions and controlled cleanup
 
 > [!NOTE]
-> DriverSync does not install downloaded updates or perform Microsoft applicability/licensing checks.
+> UpdateBridge does not install downloaded updates or perform Microsoft applicability/licensing checks.
 
 ---
 
@@ -35,7 +35,7 @@ DriverSync bridges the gap between vendor update catalogs and machines that cann
 Internet-side PC                     Transfer share                     Closed network
 ─────────────────                    ──────────────                     ──────────────
 ┌────────────────┐                   ┌───────────────┐                 ┌────────────────┐
-│ DriverSync     │ ── catalogs ──▶  │ HMAC manifest │ ── transfer ─▶ │ DriverSync     │
+│ UpdateBridge   │ ── catalogs ──▶  │ HMAC manifest │ ── transfer ─▶ │ UpdateBridge   │
 │ Online mode    │                  │ Device/OS     │                │ Offline mode   │
 │                │ ── packages ──▶  │ package files │ ── transfer ─▶ │ Import + verify│
 └────────────────┘                   └───────────────┘                 └────────────────┘
@@ -46,8 +46,8 @@ Internet-side PC                     Transfer share                     Closed n
 
 | Side | Launch command | Purpose |
 |---|---|---|
-| 🌐 Internet | `Online.cmd` or `DriverSync.exe online` | Select models, check catalogs, download updates, and build batches |
-| 🔒 Closed network | `Offline.cmd` or `DriverSync.exe offline` | Import, verify, organize, browse, pin, and clean up packages |
+| 🌐 Internet | `Online.cmd` or `UpdateBridge.exe online` | Select models, check catalogs, download updates, and build batches |
+| 🔒 Closed network | `Offline.cmd` or `UpdateBridge.exe offline` | Import, verify, organize, browse, pin, and clean up packages |
 
 ---
 
@@ -55,11 +55,11 @@ Internet-side PC                     Transfer share                     Closed n
 
 ### 1. Extract the package
 
-Extract the complete ZIP archive, keeping `DriverSync.exe` together with its `_internal` directory.
+Extract the complete ZIP archive, keeping `UpdateBridge.exe` together with its `_internal` directory.
 
 ```text
-DriverSync\
-├── DriverSync.exe
+UpdateBridge\
+├── UpdateBridge.exe
 └── _internal\
 ```
 
@@ -148,7 +148,9 @@ Microsoft\
 └── Microsoft Windows Server 2022 x64\
 ```
 
-Folder mapping is controlled by `folder-rules.json`. It is created under `C:\ProgramData\DriverSync\` on first use and included in each batch for consistent sorting on the closed side.
+Folder mapping is controlled by `folder-rules.json`. It is created under `C:\ProgramData\DriverSync\` on first use and included in each batch for consistent sorting on the closed side. The `DriverSync` data-folder name is retained for compatibility with existing installations.
+
+The transfer share continues to use a `DriverSync` subfolder so existing online/offline installations and inbox routing keep working after the product rename.
 
 ---
 
@@ -158,7 +160,7 @@ Folder mapping is controlled by `folder-rules.json`. It is created under `C:\Pro
 
 Use the **Windows updates** tab to enter a KB number and search the Microsoft Update Catalog. Verify the title, product, architecture, build, and prerequisites before downloading.
 
-The destination OS is a folder label only. DriverSync does **not** validate:
+The destination OS is a folder label only. UpdateBridge does **not** validate:
 
 - Installed build or applicability
 - Prerequisites
@@ -199,7 +201,7 @@ The Windows task account needs read/write access to the inbox and repository loc
 
 ## 🔐 Integrity and security
 
-DriverSync applies several independent protections:
+UpdateBridge applies several independent protections:
 
 | Check | Purpose |
 |---|---|
@@ -208,7 +210,7 @@ DriverSync applies several independent protections:
 | Dell/HP Authenticode | Checks vendor package signatures where supported |
 | Shared batch key | Creates an HMAC manifest for transfer authentication |
 
-Set the same **Shared batch key** on both sides to authenticate batches. The key must be kept secret and distributed securely outside DriverSync.
+Set the same **Shared batch key** on both sides to authenticate batches. The key must be kept secret and distributed securely outside UpdateBridge.
 
 > [!WARNING]
 > A batch SHA-256 detects unintended changes in transit, but it does not authenticate the sender. Use the shared batch key for HMAC authentication.
@@ -219,7 +221,7 @@ Set the same **Shared batch key** on both sides to authenticate batches. The key
 
 The closed-network **Share & clean up** view scans:
 
-- Imported DriverSync packages
+- Imported UpdateBridge packages
 - Older component versions
 - Loose driver files on the repository share
 - Optional extra folders listed in Settings
@@ -237,22 +239,22 @@ When **Clean up automatically after each import** is enabled, the newest compone
 
 | Location | Purpose |
 |---|---|
-| `C:\ProgramData\DriverSync\online.json` | Internet-side settings |
-| `C:\ProgramData\DriverSync\offline.json` | Closed-network settings |
-| `C:\ProgramData\DriverSync\folder-rules.json` | Component folder mapping |
-| `C:\ProgramData\DriverSync\online-cache\` | Download cache and history |
-| `C:\ProgramData\DriverSync\logs\` | Application logs |
+| `C:\ProgramData\DriverSync\online.json` | Internet-side settings (legacy path retained for compatibility) |
+| `C:\ProgramData\DriverSync\offline.json` | Closed-network settings (legacy path retained for compatibility) |
+| `C:\ProgramData\DriverSync\folder-rules.json` | Component folder mapping (legacy path retained for compatibility) |
+| `C:\ProgramData\DriverSync\online-cache\` | Download cache and history (legacy path retained for compatibility) |
+| `C:\ProgramData\DriverSync\logs\` | Application logs (legacy path retained for compatibility) |
 
 ---
 
 ## 💻 Command line
 
 ```text
-DriverSync.exe sync [--no-export] [--config file]  One sync run
-DriverSync.exe import [--config file]               One import run
-DriverSync.exe cleanup [--apply] [--config file]    Preview or apply cleanup
-DriverSync.exe refresh-models                      Refresh Dell and HP model lists
-DriverSync.exe offline                             Open closed-network mode
+UpdateBridge.exe sync [--no-export] [--config file]  One sync run
+UpdateBridge.exe import [--config file]               One import run
+UpdateBridge.exe cleanup [--apply] [--config file]    Preview or apply cleanup
+UpdateBridge.exe refresh-models                      Refresh Dell and HP model lists
+UpdateBridge.exe offline                             Open closed-network mode
 ```
 
 Exit code `1` indicates that an operation failed or a batch was rejected. Details are written to the log.
@@ -280,14 +282,14 @@ Requirements:
 build\build_windows.bat
 ```
 
-The build runs tests and creates `dist\DriverSync\DriverSync.exe` plus `dist\DriverSync-<version>-win64.zip`.
+The build runs tests and creates `dist\UpdateBridge\UpdateBridge.exe` plus `dist\UpdateBridge-<version>-win64.zip`.
 
 ---
 
 ## 🗺️ Code layout
 
 ```text
-driversync/
+updatebridge/
 ├── vendors/dell.py       Dell catalog reader
 ├── vendors/hp.py         HP catalog reader
 ├── online.py             Model matching and package downloads

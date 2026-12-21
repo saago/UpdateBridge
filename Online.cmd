@@ -1,2 +1,2 @@
 @echo off
-start "" "%~dp0DriverSync\DriverSync.exe" online
+start "" "%~dp0UpdateBridge\UpdateBridge.exe" online
