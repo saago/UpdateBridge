@@ -1,4 +1,4 @@
-# 🔄 UpdateBridge 1.4.1
+# 🔄 UpdateBridge 1.5.1
 
 <div align="center">
 
@@ -6,7 +6,7 @@
 
 [![Platform](https://img.shields.io/badge/platform-Windows-0078D4?logo=windows&logoColor=white)](https://www.microsoft.com/windows)
 [![UI](https://img.shields.io/badge/UI-PySide6-41CD52?logo=qt&logoColor=white)](https://wiki.qt.io/Qt_for_Python)
-[![Version](https://img.shields.io/badge/version-1.4.1-blue)](./DEPLOY.md)
+[![Version](https://img.shields.io/badge/version-1.5.1-blue)](./DEPLOY.md)
 
 [![Ko-fi](https://img.shields.io/badge/☕_Buy_Me_a_Coffee-F16061?style=for-the-badge&logo=ko-fi&logoColor=white)](https://ko-fi.com/netanelelhadad)
 
@@ -21,6 +21,9 @@ UpdateBridge bridges the gap between vendor update catalogs and machines that ca
 - 🖥️ Downloads Dell BIOS, firmware, and drivers
 - 🖨️ Downloads HP BIOS, firmware, and SoftPaq packages
 - 💻 Downloads ASUS and Lenovo PC drivers, firmware, and BIOS packages
+- 🎮 Manually selects NVIDIA and AMD graphics drivers for Windows 10 or 11 x64
+- 🧩 Manually selects ASUS, MSI and revision-specific Gigabyte motherboard drivers
+- 💻 Searches Acer computer models for individually selected drivers
 - 🪟 Downloads selected Microsoft Windows cumulative and servicing stack updates
 - 📦 Organizes packages by device, component, and operating system
 - 🔐 Verifies checksums and optional HMAC signatures in transfer manifests
@@ -49,8 +52,7 @@ Internet-side PC                     Transfer share                     Closed n
 
 | Side | Launch command | Purpose |
 |---|---|---|
-| 🌐 Internet | `Online.cmd` or `UpdateBridge.exe online` | Select models, check catalogs, download updates, and build batches |
-| 🔒 Closed network | `Offline.cmd` or `UpdateBridge.exe offline` | Import, verify, organize, browse, pin, and clean up packages |
+| 🌐 Internet | `Ready-Online-1.5.1-updated\Online.cmd` | Select models, check catalogs, download updates, and build batches |
 
 ---
 
@@ -59,12 +61,15 @@ Internet-side PC                     Transfer share                     Closed n
 > [!WARNING]
 > A locally built executable was detected as `Trojan:Win32/Wacatac.B!ml` by Microsoft Defender and could not be run.
 > Have your security team investigate and approve the executable before distributing it. Packaging it in a ZIP
-> does not resolve the detection. The existing executable in the outer folder predates ASUS and Lenovo support.
+> does not resolve the detection. The executable and both launchers in the outer folder are older and do not contain
+> the current features. Use the prepared 1.5.1 folders below after approval.
 
-### 1. Extract the package
+### 1. Prepare the folders
 
-After security approval, extract the complete ZIP archive, keeping `UpdateBridge.exe` together with its `_internal`
-directory. The regular build ZIP contains the `UpdateBridge` application folder; run the executable inside it.
+After security approval, use `Ready-Online-1.5.1-updated` on the internet side and transfer the complete
+`Ready-Closed-1.5.1` folder to the closed network. Keep `UpdateBridge.exe` together with its `_internal` directory.
+The updated online folder includes the history, cache and stop controls; the earlier `Ready-Online-1.5.1` folder
+does not.
 
 ```text
 UpdateBridge\
@@ -74,7 +79,7 @@ UpdateBridge\
 
 ### 2. Prepare the internet-side PC
 
-From the `Original_Code` source folder, run:
+From `Ready-Online-1.5.1-updated`, run:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\check_vendor_access.ps1
@@ -89,12 +94,17 @@ Allow access to the required hosts through the firewall or web proxy:
 | ASUS | `www.asus.com`, `dlcdnets.asus.com` |
 | Lenovo | `pcsupport.lenovo.com`, `download.lenovo.com` |
 | Microsoft | `www.catalog.update.microsoft.com`, `*.download.windowsupdate.com` |
+| NVIDIA | `www.nvidia.com`, `gfwsl.geforce.com`, NVIDIA download hosts |
+| AMD | `www.amd.com`, `drivers.amd.com` |
+| MSI | `www.msi.com`, `download.msi.com` and its download redirects |
+| Gigabyte | `www.gigabyte.com`, `download.gigabyte.com` |
+| Acer | `www.acer.com`, `global-download.acer.com` |
 
 Add `-Proxy http://proxy:8080` to the vendor-access check if Windows proxy settings are not picked up automatically.
 
 ### 3. Run online mode
 
-1. Run `UpdateBridge\UpdateBridge.exe online` (or use `Online.cmd` if your package includes it).
+1. Run `Ready-Online-1.5.1-updated\Online.cmd`.
 2. Open **Models** and select Dell, HP, ASUS, or Lenovo hardware.
 3. Choose the package types and Windows versions to download.
 4. Set the **Transfer path** under **Settings**.
@@ -106,13 +116,6 @@ Add `-Proxy http://proxy:8080` to the vendor-access check if Windows proxy setti
 ### 4. Transfer and import
 
 Transfer complete batch folders, including `manifest.json` and any `manifest.json.hmac` file.
-
-On the closed-network PC:
-
-1. Run `UpdateBridge\UpdateBridge.exe offline` (or use `Offline.cmd` if your package includes it).
-2. Set **Inbox** and **Repository** under **Settings**.
-3. Open **Incoming batches** and select **Import now**.
-4. Browse the result through **Latest** or `inventory.html`.
 
 ---
 
@@ -126,8 +129,38 @@ On the closed-network PC:
 | ASUS | Laptops and desktops | ASUS official support APIs |
 | Lenovo | Laptops, desktops, and all-in-ones | Lenovo official support APIs |
 | Microsoft | Windows 10, Windows 11, and Windows Server | Microsoft Update Catalog |
+| NVIDIA | Graphics cards, manual selection | NVIDIA driver lookup |
+| AMD | Graphics cards, manual selection | AMD graphics support catalog |
+| ASUS | Motherboards, manual selection | ASUS support APIs |
+| MSI | Motherboards, manual selection | MSI support APIs |
+| Gigabyte | Motherboards, manual selection | Revision-specific official support page |
+| Acer | Computers, manual selection | Acer model search and support pages |
 
 The model picker is populated from vendor model lists. ASUS and Lenovo models can also be added manually by entering an ASUS model code or Lenovo support URL.
+
+Set the transfer path, open **Manual drivers**, enter a computer name, load the official model
+list, select the exact hardware and Windows version, then tick and send individual drivers. Use **Show newest
+version of each driver** to hide older versions with matching names and categories. Review the results: vendor
+names and versions can differ, and packages without a comparable version remain visible. Only visible, checked
+drivers are sent; hidden checks return when the filter is turned off. For Acer, enter the
+model name and choose the exact search result. For Gigabyte, paste the official motherboard support URL including
+the exact revision and `/support` before loading the model.
+Review motherboard revision and driver notes carefully. Repeat with the same name
+to put batches from different vendors in the same `DriverSync\<computer>` transfer folder. The closed
+repository still separates vendors under `Latest\<Vendor>\<computer>`. Selection is manual, including
+retries and resends. NVIDIA returns up to 20 WHQL drivers; known AMD web/auto-detect installers are excluded.
+Verify hardware, OS, OEM compatibility and offline installation requirements yourself.
+
+While loading models, the status line shows the current step, elapsed time and time since the last update.
+The animated bar indicates an operation is pending, not a transfer percentage. If no updates arrive for
+30 seconds, the connection may be slow or stalled; a network or catalog error is shown when the operation fails.
+
+ASRock and Panasonic, Samsung, Microsoft Surface, Sony, Xiaomi and Huawei PCs have **official website links
+only**; downloads from those sites are not integrated. Existing Dell, HP, ASUS and Lenovo PC sync is unchanged.
+Authenticode checks remain governed by the settings on each side; failed checks block transfer/import when enabled.
+Motherboard ZIP files are frequently unsigned and may be rejected even with a matching vendor SHA-256; no check is
+automatically disabled. Use a shared HMAC key on both sides to authenticate transfer manifests. Both sides need a
+1.5.0 or later build to recognize MSI, Gigabyte and Acer; the older executable in the outer folder is unchanged.
 
 ---
 
@@ -165,7 +198,16 @@ Folder mapping is controlled by `folder-rules.json`. It is created under `C:\Pro
 
 The transfer share continues to use a `DriverSync` subfolder so existing online/offline installations and inbox routing keep working after the product rename.
 
-### Freeing local download space
+### Download history and local cache
+
+The **Packages** tab shows download history stored in `state.db`, not just files currently on disk. Deleting a
+downloaded file does not remove its row. The following actions require confirmation:
+
+- **Packages → Clear download history…** removes package and run records, including sent Windows update tracking.
+  Cached files, settings and transfer batches remain. Automatic checks may download or send updates again.
+- **Packages → Clear full cache…** removes managed package files, partial downloads, catalogs and the model index.
+  History, settings, transfer batches and unrelated files in the cache root remain. Pending files may need to be
+  downloaded again; deleting the cache alone does not remove history rows.
 
 On the internet side, open **Sync → Clean sent downloads…**. After confirmation, UpdateBridge removes tracked local
 copies of drivers and Windows updates already written to the transfer path and reports the space freed. Sending does
@@ -176,6 +218,12 @@ of sent versions per component until you use this button.
 After cleanup, resending a driver downloads it again; to resend a Windows update, search for its KB and download it
 again. The cache defaults to `C:\ProgramData\DriverSync\online-cache` and can be moved under **Settings → Download
 cache**. Do not run older copies of UpdateBridge or DriverSync while cleaning the cache.
+
+### Stopping downloads
+
+Use **Stop** on **Sync**, or **Stop download** on **Windows updates** or **Manual drivers**. Stopping may wait for
+the current network request or file operation; a batch already being published can finish. Partial downloads remain
+in the cache for a later retry.
 
 ---
 
@@ -216,12 +264,6 @@ Under **Settings**, configure the days and hours in which automatic checks run. 
 
 Use **Run on a schedule even when closed…** to create a Windows scheduled task for the same schedule.
 
-### Closed-network import
-
-Under **Settings**, configure import and cleanup days and hours. Use **Import on a schedule even when closed…** to create the scheduled task.
-
-The Windows task account needs read/write access to the inbox and repository locations it uses.
-
 ---
 
 ## 🔐 Integrity and security
@@ -241,15 +283,6 @@ Set the same **Shared batch key** on both sides to authenticate batches. The key
 > A batch SHA-256 detects unintended changes in transit, but it does not authenticate the sender. Use the shared batch key for HMAC authentication.
 
 ---
-
-## 🧹 Sharing and cleanup
-
-The closed-network **Share & clean up** view scans:
-
-- Imported UpdateBridge packages
-- Older component versions
-- Loose driver files on the repository share
-- Optional extra folders listed in Settings
 
 Files that cannot be identified are never touched. Identified files can be moved to `_Removed\<date>` for review and are deleted after the configured retention period.
 
@@ -349,7 +382,5 @@ Original_Code\check_vendor_access.ps1   Vendor connectivity check
 
 ## 📚 Documentation
 
-- 📦 [Deployment guide](./DEPLOY.md)
 - ⚡ [Quick start text](./README.txt)
-- 🛠️ [Offline launch](./Offline.cmd)
-- 🌐 [Online launch](./Online.cmd)
+- 🌐 `Ready-Online-1.5.1-updated\Online.cmd`
