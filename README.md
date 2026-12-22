@@ -53,7 +53,6 @@ Internet-side PC                     Transfer share                     Closed n
 | Side | Launch command | Purpose |
 |---|---|---|
 | 🌐 Internet | `Ready-Online-1.5.1-updated\Online.cmd` | Select models, check catalogs, download updates, and build batches |
-| 🔒 Closed network | `Ready-Closed-1.5.1\Install.cmd` | Install the closed-network app to import and organize packages |
 
 ---
 
@@ -117,14 +116,6 @@ Add `-Proxy http://proxy:8080` to the vendor-access check if Windows proxy setti
 ### 4. Transfer and import
 
 Transfer complete batch folders, including `manifest.json` and any `manifest.json.hmac` file.
-
-On the closed-network PC:
-
-1. Run `Install.cmd` from the transferred `Ready-Closed-1.5.1` folder and open its
-   **UpdateBridge - Closed network** shortcut.
-2. Set **Inbox** and **Repository** under **Settings**.
-3. Open **Incoming batches** and select **Import now**.
-4. Browse the result through **Latest** or `inventory.html`.
 
 ---
 
@@ -273,12 +264,6 @@ Under **Settings**, configure the days and hours in which automatic checks run. 
 
 Use **Run on a schedule even when closed…** to create a Windows scheduled task for the same schedule.
 
-### Closed-network import
-
-Under **Settings**, configure import and cleanup days and hours. Use **Import on a schedule even when closed…** to create the scheduled task.
-
-The Windows task account needs read/write access to the inbox and repository locations it uses.
-
 ---
 
 ## 🔐 Integrity and security
@@ -298,15 +283,6 @@ Set the same **Shared batch key** on both sides to authenticate batches. The key
 > A batch SHA-256 detects unintended changes in transit, but it does not authenticate the sender. Use the shared batch key for HMAC authentication.
 
 ---
-
-## 🧹 Sharing and cleanup
-
-The closed-network **Share & clean up** view scans:
-
-- Imported UpdateBridge packages
-- Older component versions
-- Loose driver files on the repository share
-- Optional extra folders listed in Settings
 
 Files that cannot be identified are never touched. Identified files can be moved to `_Removed\<date>` for review and are deleted after the configured retention period.
 
@@ -406,7 +382,5 @@ Original_Code\check_vendor_access.ps1   Vendor connectivity check
 
 ## 📚 Documentation
 
-- 📦 [Deployment guide](./DEPLOY.md)
 - ⚡ [Quick start text](./README.txt)
-- 🛠️ `Ready-Closed-1.5.1\Install.cmd`
 - 🌐 `Ready-Online-1.5.1-updated\Online.cmd`
